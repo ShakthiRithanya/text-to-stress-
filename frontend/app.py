@@ -13,10 +13,16 @@ import datetime
 import os
 
 # Download NLTK data
+# Download NLTK data
 @st.cache_resource
 def download_nltk():
-    nltk.download('stopwords')
-    nltk.download('wordnet')
+    try:
+        nltk.download('stopwords')
+        nltk.download('wordnet')
+        nltk.download('omw-1.4')
+        nltk.download('punkt')
+    except Exception as e:
+        st.error(f"Error downloading NLTK data: {e}")
 
 download_nltk()
 
@@ -24,6 +30,29 @@ download_nltk()
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_NAME = os.path.join(BASE_DIR, "stress_history.db")
 MODEL_PATH = os.path.join(BASE_DIR, "model", "stress_model.pkl")
+ASSETS_DIR = os.path.join(BASE_DIR, "frontend", "assets")
+
+import base64
+
+def get_base64(bin_file):
+    with open(bin_file, 'rb') as f:
+        data = f.read()
+    return base64.b64encode(data).decode()
+
+def set_background(png_file):
+    bin_str = get_base64(png_file)
+    page_bg_img = f'''
+    <style>
+    .stApp {{
+        background-image: url("data:image/png;base64,{bin_str}");
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }}
+    </style>
+    '''
+    st.markdown(page_bg_img, unsafe_allow_html=True)
 
 # --- Database Setup ---
 def init_db():
@@ -58,114 +87,170 @@ init_db()
 # --- Initial Setup & Styling ---
 st.set_page_config(page_title="MindWatch Pro", page_icon="🧠", layout="wide")
 
+# Set Background
+bg_path = os.path.join(ASSETS_DIR, "background.png")
+if os.path.exists(bg_path):
+    set_background(bg_path)
+
 st.markdown("""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
     
-    * { font-family: 'Inter', sans-serif; }
+    * { font-family: 'Outfit', sans-serif; }
     
-    .main { 
-        background-color: #0f172a; 
-        color: #f8fafc;
+    /* The White Transparent Layout Overlay */
+    .block-container {
+        background: rgba(255, 255, 255, 0.65);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 24px;
+        padding: 3rem !important;
+        margin-top: 2rem;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.05);
+        border: 1px solid rgba(255,255,255,0.6);
+        max-width: 66rem !important;
     }
     
     /* Header Styling */
     .stTitle {
         font-weight: 800;
-        background: linear-gradient(to right, #818cf8, #c084fc);
+        background: linear-gradient(135deg, #0284c7, #2563eb);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        font-size: 3rem !important;
-        margin-bottom: 0px !important;
+        font-size: 3.5rem !important;
+        text-align: center;
+        letter-spacing: -1.5px;
+        padding-bottom: 0.5rem;
     }
     
-    /* Card Design */
-    .st-emotion-cache-12w0qpk, .card {
-        background: rgba(30, 41, 59, 0.7);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 20px;
-        padding: 24px;
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    .stMarkdown p {
+        color: #475569 !important;
+        font-size: 1.05rem;
+        line-height: 1.6;
     }
-    
-    /* Fix for the white box */
-    .card {
-        color: #e2e8f0 !important;
+
+    /* Subheadings */
+    h1, h2, h3 {
+        color: #334155 !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.5px;
     }
-    .card h3 { color: #818cf8 !important; margin-top: 0; }
-    .card p { color: #94a3b8 !important; line-height: 1.6; }
     
     /* Input Area */
     .stTextArea textarea {
-        background-color: #1e293b !important;
-        color: #f8fafc !important;
-        border: 1px solid #334155 !important;
-        border-radius: 12px !important;
-        padding: 15px !important;
+        background-color: rgba(255, 255, 255, 0.9) !important;
+        color: #1e293b !important;
+        border: 2px solid #e2e8f0 !important;
+        border-radius: 16px !important;
+        padding: 20px !important;
+        font-size: 1.05rem;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        transition: all 0.3s ease;
+    }
+    .stTextArea textarea::placeholder {
+        color: #64748b !important;
+        font-weight: 500;
+        opacity: 1;
+    }
+    .stTextArea textarea:focus {
+        border-color: #3b82f6 !important;
+        background-color: #ffffff !important;
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
     }
     
     /* Button Styling */
     .stButton>button {
-        background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
         color: white;
         border: none;
-        border-radius: 12px;
+        border-radius: 50px;
         font-weight: 600;
-        padding: 0.6rem 2rem;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.39);
+        padding: 0.75rem 2.5rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
         width: 100%;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-size: 0.9rem;
     }
     .stButton>button:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
-        opacity: 0.9;
+        box-shadow: 0 8px 25px rgba(59, 130, 246, 0.5);
     }
     
     /* Stress Box UI */
     .stress-box {
+        background: white;
         padding: 40px;
         border-radius: 24px;
         text-align: center;
         margin: 20px 0;
-        border: 1px solid rgba(255,255,255,0.1);
+        border: 1px solid #f1f5f9;
+        box-shadow: 0 10px 40px -10px rgba(0,0,0,0.05);
     }
     .low-stress { 
-        background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(21, 128, 61, 0.1) 100%);
-        border: 1px solid #22c55e;
-        color: #4ade80;
+        background: linear-gradient(to bottom right, #f0fdf4, #dcfce7);
+        border: 1px solid #86efac;
+        color: #166534;
     }
     .medium-stress { 
-        background: linear-gradient(135deg, rgba(234, 179, 8, 0.1) 0%, rgba(161, 98, 7, 0.1) 100%);
-        border: 1px solid #eab308;
-        color: #facc15;
+        background: linear-gradient(to bottom right, #fefce8, #fef9c3);
+        border: 1px solid #fde047;
+        color: #854d0e;
     }
     .high-stress { 
-        background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(185, 28, 28, 0.1) 100%);
-        border: 1px solid #ef4444;
-        color: #f87171;
+        background: linear-gradient(to bottom right, #fef2f2, #fee2e2);
+        border: 1px solid #fca5a5;
+        color: #991b1b;
     }
     
     /* Tabs */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
+        gap: 12px;
         background-color: transparent;
+        margin-bottom: 2rem;
+        justify-content: center;
     }
     .stTabs [data-baseweb="tab"] {
-        background-color: #1e293b;
-        border-radius: 8px 8px 0 0;
-        color: #94a3b8;
-        padding: 8px 20px;
+        background-color: transparent;
+        border-radius: 50px;
+        color: #64748b;
+        padding: 10px 24px;
+        font-weight: 500;
+        border: 1px solid transparent;
     }
     .stTabs [aria-selected="true"] {
-        background-color: #334155 !important;
-        color: white !important;
+        background-color: #eff6ff !important;
+        color: #2563eb !important;
+        font-weight: 700;
+        border: 1px solid #dbeafe;
     }
+    
+    /* Card Design */
+    .card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    .card h3 { color: #0284c7 !important; margin-top: 0; }
+    .card p { color: #475569 !important; line-height: 1.6; }
     
     /* Metric styling */
     [data-testid="stMetricValue"] {
-        color: #f8fafc !important;
+        color: #1e293b !important;
+    }
+    
+    /* Plot / Expander Styling */
+    div[data-testid="stExpander"] {
+        background-color: #ffffff;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        color: #1e293b;
+    }
+    div[data-testid="stExpander"] p {
+        color: #334155;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -189,17 +274,18 @@ def preprocess_text(text):
     return ' '.join(tokens)
 
 # --- Stress Lexicon ---
+# --- Stress Lexicon ---
 STRESS_LEXICON = {
     "High Stress": [
-        "panic", "overwhelmed", "drowning", "breakdown", "racing", "helpless", "falling", "crushing",
-        "exhausted", "despair", "terrified", "chronic", "screaming", "nightmare", "failing", "burnt",
-        "paralyzing", "suicide", "dying", "kill", "hatred", "unbearable", "crying", "suffocating",
-        "anxiety", "panic", "dread", "hopeless", "agony", "miserable", "terrible", "horrible", "awful"
+        "panic", "drowning", "breakdown", "helpless", "crushing",
+        "exhausted", "despair", "terrified", "chronic", "screaming", "nightmare",
+        "paralyzing", "suicide", "dying", "kill", "hatred", "unbearable", "suffocating",
+        "dread", "hopeless", "agony", "miserable", "terrible", "horrible", "awful"
     ],
     "Mild Stress": [
-        "tired", "worried", "anxious", "overwhelmed", "plate", "break", "tasks", "deadlines",
+        "worried", "anxious", "overwhelmed", "plate", "tasks", "deadlines",
         "pressure", "rushing", "restless", "bother", "headache", "tension", "uncertain", "nervous",
-        "busy", "strained", "frustrated", "fatigue", "distracted", "stressful", "bad", "tough"
+        "busy", "strained", "frustrated", "fatigue", "distracted", "stressful", "tough"
     ],
     "Low Stress": [
         "happy", "relaxed", "beautiful", "calm", "great", "good", "peaceful", "enjoyed",
@@ -213,9 +299,8 @@ def identify_keywords(text):
     found = {"High Stress": [], "Mild Stress": [], "Low Stress": []}
     for category, keywords in STRESS_LEXICON.items():
         for word in keywords:
-            # Basic fuzzy match for common typos like "terible"
-            pattern = re.compile(rf'\b{word[:3]}.*?\b') 
-            if word in text_lower or (len(word) > 3 and word[:len(word)//2] in text_lower and word[-2:] in text_lower):
+            # Precise word matching to avoid false positives (e.g. "pa" triggering "panic")
+            if re.search(rf'\b{re.escape(word)}\b', text_lower):
                 found[category].append(word)
     return found
 
@@ -247,13 +332,26 @@ with tab1:
                 probs = model.predict_proba([cleaned])[0]
                 
                 # KEYWORD OVERRIDE LOGIC
-                # If high/mild keywords are found, we override the ML if it's too confident in "Low Stress"
-                if keywords_found["High Stress"]:
-                    prediction = 2
-                    confidence = 0.95
+                # Override only if there is a strong signal from keywords closer to the user's intent
+                
+                # If High Stress keywords are found AND the model didn't predict High Stress
+                if keywords_found["High Stress"] and prediction != 2:
+                    # If model is relatively unsure, or predicted Low Stress, trust the safety keywords
+                    if prediction == 0 or confidence < 0.7:
+                        prediction = 2
+                        confidence = 0.95
+                
+                # If Mild Stress keywords found AND model predicted Low Stress
                 elif keywords_found["Mild Stress"] and prediction == 0:
-                    prediction = 1
-                    confidence = 0.85
+                     # Only upgrade to mild if NO positive keywords are present 
+                     # (e.g. prevent "I was worried but now I am happy" from being flagged as mild)
+                    if not keywords_found["Low Stress"]:
+                        prediction = 1
+                        confidence = 0.85
+                    elif len(keywords_found["Mild Stress"]) > len(keywords_found["Low Stress"]):
+                         prediction = 1
+                         confidence = 0.75
+                
                 else:
                     confidence = np.max(probs)
                 
@@ -298,12 +396,14 @@ with tab1:
                 # AI Logic Expander
                 with st.expander("🔍 Deeper Analysis"):
                     fig, ax = plt.subplots(figsize=(8, 4))
-                    fig.patch.set_facecolor('#0f172a')
-                    ax.set_facecolor('#1e293b')
+                    fig.patch.set_facecolor('none')
+                    ax.set_facecolor('none')
                     sns.barplot(x=list(levels.values()), y=probs, palette="viridis", ax=ax)
-                    ax.tick_params(colors='white')
-                    ax.spines['bottom'].set_color('white')
-                    ax.spines['left'].set_color('white')
+                    ax.tick_params(colors='#334155')
+                    ax.spines['bottom'].set_color('#cbd5e1')
+                    ax.spines['left'].set_color('#cbd5e1')
+                    ax.spines['top'].set_visible(False)
+                    ax.spines['right'].set_visible(False)
                     st.pyplot(fig)
 
     with col2:
@@ -329,13 +429,17 @@ with tab2:
         history_df['level_num'] = history_df['stress_level'].map(level_map)
         
         fig, ax = plt.subplots(figsize=(10, 4))
-        fig.patch.set_facecolor('#0f172a')
-        ax.set_facecolor('#1e293b')
-        plt.plot(history_df['timestamp'], history_df['level_num'], marker='o', linestyle='-', color='#818cf8', linewidth=3, markersize=8)
+        fig.patch.set_facecolor('none')
+        ax.set_facecolor('none')
+        plt.plot(history_df['timestamp'], history_df['level_num'], marker='o', linestyle='-', color='#0ea5e9', linewidth=3, markersize=8)
         plt.yticks([0, 1, 2], ["Low", "Mild", "High"])
-        ax.tick_params(colors='white')
-        plt.grid(True, alpha=0.1)
-        plt.title("Stress Level Trend", color='white', pad=20)
+        ax.tick_params(colors='#334155')
+        plt.grid(True, alpha=0.3, color='#94a3b8', linestyle='--')
+        plt.title("Stress Level Trend", color='#1e293b', pad=20, fontweight='bold')
+        for spine in ax.spines.values():
+            spine.set_color('#cbd5e1')
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
         st.pyplot(fig)
     else:
         st.info("Your mood analytics will appear here once you have at least one entry.")
